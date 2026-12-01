@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Трекер Теилим 13×13</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --text: #1f2421;
+      --muted: #5d6660;
+      --accent: #2f5d50;
+      --accent-soft: #e6efec;
+      --done: #2b7a4b;
+      --done-soft: #e4f5eb;
+      --border: #dfe4df;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .share-btn {
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .day-btn {
+      border: 1px solid var(--border);
+      background: #fafaf7;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .day-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .day-btn.done:not(.active) {
+      border-color: #9bd3b1;
+      background: var(--done-soft);
+      color: var(--done);
+    }
+
+    .day-sub {
+      font-size: 0.68rem;
+      opacity: 0.85;
+    }
+
+    .counter-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .day-heading {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .big-circle {
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      border: 3px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.2s ease;
+      user-select: none;
+    }
+
+    .big-circle:active {
+      transform: scale(0.96);
+    }
+
+    .big-circle.completed {
+      border-color: var(--done);
+      background: var(--done-soft);
+      color: var(--done);
+    }
+
+    .count-num {
+      font-size: 2.4rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .count-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .status-text {
+      font-size: 0.92rem;
+      font-weight: 600;
+      min-height: 22px;
+      margin-bottom: 14px;
+      color: var(--done);
+    }
+
+    .ticks-grid {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .tick-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8f9f8;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .tick-btn.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .actions-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .text-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .text-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .text-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .mode-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #f7f7f4;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .verse {
+      padding: 10px 0;
+      border-bottom: 1px solid #eef1ee;
+    }
+
+    .verse:last-child {
+      border-bottom: none;
+    }
+
+    .verse-num {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .hebrew {
+      direction: rtl;
+      text-align: right;
+      font-size: 1.25rem;
+      line-height: 1.7;
+      margin-bottom: 4px;
+    }
+
+    .translit {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 4px;
+    }
+
+    .translation {
+      font-size: 0.94rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2421;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-row">
+        <div>
+          <h1>Трекер Теилим 13×13</h1>
+          <p class="subtitle">13-й перек Теилим · 13 раз в день · 13 дней</p>
+        </div>
+        <button class="share-btn" id="shareBtn" type="button">Поделиться</button>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </header>
+
+    <section class="counter-card">
+      <div class="day-heading" id="dayHeading">День 1 из 13</div>
+      <button class="big-circle" id="bigCircle" type="button" aria-label="Добавить одно прочтение">
+        <span class="count-num" id="countNum">0</span>
+        <span class="count-label">из 13</span>
+      </button>
+      <div class="status-text" id="statusText"></div>
+      <div class="ticks-grid" id="ticksGrid"></div>
+      <div class="actions-row">
+        <button class="secondary-btn" id="undoBtn" type="button">−1 отменить</button>
+        <button class="secondary-btn" id="resetDayBtn" type="button">Сбросить день</button>
+      </div>
+    </section>
+
+    <section class="text-card">
+      <div class="text-header">
+        <h2 class="text-title">Теилим, глава 13 (перек 13)</h2>
+        <div class="mode-pills">
+          <button class="pill-btn active" data-mode="all" type="button">Всё</button>
+          <button class="pill-btn" data-mode="ru" type="button">Перевод</button>
+          <button class="pill-btn" data-mode="he" type="button">Иврит</button>
+        </div>
+      </div>
+      <div id="versesContainer"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "tehillim_13x13_v1";
+    const TOTAL_DAYS = 13;
+    const TARGET_COUNT = 13;
+
+    const VERSES = [
+      {
+        num: "1",
+        he: "לַמְנַצֵּחַ מִזְמוֹר לְדָוִד.",
+        tr: "Ла-менацеах мизмор ле-Давид.",
+        ru: "Руководителю [музыкантов]. Псалом Давида."
+      },
+      {
+        num: "2",
+        he: "עַד־אָנָה יְהוָה תִּשְׁכָּחֵנִי נֶצַח עַד־אָנָה תַּסְתִּיר אֶת־פָּנֶיךָ מִמֶּנִּי.",
+        tr: "Ад-ана Адонай тишкахани нецах, ад-ана тастир эт-панеха мимени?",
+        ru: "Доколе, Г-сподь, будешь забывать меня навеки? Доколе будешь скрывать от меня лицо Твоё?"
+      },
+      {
+        num: "3",
+        he: "עַד־אָנָה אָשִׁית עֵצוֹת בְּנַפְשִׁי יָגוֹן בִּלְבָבִי יוֹמָם עַד־אָנָה יָרוּם אֹיְבִי עָלָי.",
+        tr: "Ад-ана ашит эцот бе-нафши, ягон билвави йомам? Ад-ана ярум ойви алай?",
+        ru: "Доколе буду слагать советы в душе моей, с печалью в сердце моём днём? Доколе будет возноситься враг мой надо мной?"
+      },
+      {
+        num: "4",
+        he: "הַבִּיטָה עֲנֵנִי יְהוָה אֱלֹהָי הָאִירָה עֵינַי פֶּן־אִישַׁן הַמָּוֶת.",
+        tr: "Хабита анени Адонай Элохай, хаира эйнай пен-ишан ха-мавет.",
+        ru: "Воззри, ответь мне, Г-сподь, Б-г мой; просвети глаза мои, чтобы не уснуть мне сном смерти,"
+      },
+      {
+        num: "5",
+        he: "פֶּן־יֹאמַר אֹיְבִי יְכָלְתִּיו צָרַי יָגִילוּ כִּי אֶמּוֹט.",
+        tr: "Пен-йомар ойви ехальтив, царай ягилу ки эмот.",
+        ru: "чтобы не сказал враг мой: «Я одолел его», чтобы не возрадовались недруги мои, когда я поколеблюсь."
+      },
+      {
+        num: "6",
+        he: "וַאֲנִי בְּחַסְדְּךָ בָטַחְתִּי יָגֵל לִבִּי בִּישׁוּעָתֶךָ אָשִׁירָה לַיהוָה כִּי גָמַל עָלָי.",
+        tr: "Ва-ани бе-хасдеха ватахти, ягель либи би-шуатеха; ашира ла-Адонай ки гамаль алай.",
+        ru: "А я на милость Твою уповал; возрадуется сердце моё о спасении Твоём; воспою Г-споду, ибо Он облагодетельствовал меня."
+      }
+    ];
+
+    let state = loadState();
+    let activeDay = 1;
+    let textMode = "all";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (e) {}
+      const fresh = {};
+      for (let d = 1; d <= TOTAL_DAYS; d++) fresh[d] = 0;
+      return fresh;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function renderDays() {
+      const grid = document.getElementById("daysGrid");
+      grid.innerHTML = "";
+      for (let d = 1; d <= TOTAL_DAYS; d++) {
+        const count = state[d] || 0;
+        const isDone = count >= TARGET_COUNT;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-btn" + (d === activeDay ? " active" : "") + (isDone ? " done" : "");
+        btn.innerHTML = `<span>Д${d}</span><span class="day-sub">${isDone ? "✓" : count + "/13"}</span>`;
+        btn.addEventListener("click", () => {
+          activeDay = d;
+          renderAll();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderCounter() {
+      const count = state[activeDay] || 0;
+      const isDone = count >= TARGET_COUNT;
+      document.getElementById("dayHeading").textContent = `День ${activeDay} из ${TOTAL_DAYS}`;
+      document.getElementById("countNum").textContent = count;
+
+      const circle = document.getElementById("bigCircle");
+      circle.classList.toggle("completed", isDone);
+
+      const statusEl = document.getElementById("statusText");
+      if (isDone) {
+        statusEl.textContent = "Норма дня выполнена (13 из 13)";
+      } else if (count > 0) {
+        statusEl.textContent = `Осталось прочитать: ${TARGET_COUNT - count}`;
+      } else {
+        statusEl.textContent = "Нажмите на круг после каждого прочтения";
+      }
+
+      const ticksGrid = document.getElementById("ticksGrid");
+      ticksGrid.innerHTML = "";
+      for (let i = 1; i <= TARGET_COUNT; i++) {
+        const tBtn = document.createElement("button");
+        tBtn.type = "button";
+        tBtn.className = "tick-btn" + (i <= count ? " filled" : "");
+        tBtn.textContent = i;
+        tBtn.addEventListener("click", () => {
+          state[activeDay] = state[activeDay] === i ? i - 1 : i;
+          saveState();
+          renderAll();
+        });
+        ticksGrid.appendChild(tBtn);
+      }
+    }
+
+    function renderVerses() {
+      const container = document.getElementById("versesContainer");
+      container.innerHTML = "";
+      VERSES.forEach((v) => {
+        const div = document.createElement("div");
+        div.className = "verse";
+        let body = `<div class="verse-num">Стих ${v.num}</div>`;
+        if (textMode === "all" || textMode === "he") {
+          body += `<div class="hebrew">${v.he}</div>`;
+        }
+        if (textMode === "all") {
+          body += `<div class="translit">${v.tr}</div>`;
+        }
+        if (textMode === "all" || textMode === "ru") {
+          body += `<div class="translation">${v.ru}</div>`;
+        }
+        div.innerHTML = body;
+        container.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      renderDays();
+      renderCounter();
+      renderVerses();
+    }
+
+    document.getElementById("bigCircle").addEventListener("click", () => {
+      const cur = state[activeDay] || 0;
+      if (cur < TARGET_COUNT) {
+        state[activeDay] = cur + 1;
+        saveState();
+        renderAll();
+      } else {
+        showToast("Сегодня уже 13 из 13");
+      }
+    });
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      const cur = state[activeDay] || 0;
+      if (cur > 0) {
+        state[activeDay] = cur - 1;
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById("resetDayBtn").addEventListener("click", () => {
+      state[activeDay] = 0;
+      saveState();
+      renderAll();
+      showToast(`День ${activeDay} сброшен`);
+    });
+
+    document.querySelectorAll(".pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        textMode = btn.dataset.mode;
+        renderVerses();
+      });
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const completedDays = Object.values(state).filter((c) => c >= TARGET_COUNT).length;
+      const shareText = `Трекер Теилим 13×13 (13-й перек × 13 раз × 13 дней). Пройдено дней: ${completedDays} из 13. ${window.location.href}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Трекер Теилим 13×13", text: shareText, url: window.location.href });
+          return;
+        } catch (e) {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast("Текст и ссылка скопированы");
+      } catch (e) {
+        showToast("Скопируйте адрес из строки браузера");
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
