@@ -406,29 +406,12 @@
       }
     ];
 
-    // Separate key: `state` must hold only day counts (Share counts its values).
-    const TEXT_KEY = "tehillim_13x13_text_v1";
-
     let state = loadState();
     let activeDay = 1;
-    let textShow = loadTextShow();
-
-    function loadTextShow() {
-      const show = { he: true, ru: true, tr: true };
-      try {
-        const parsed = JSON.parse(localStorage.getItem(TEXT_KEY));
-        if (parsed && typeof parsed === "object") {
-          for (const k in show) if (typeof parsed[k] === "boolean") show[k] = parsed[k];
-        }
-      } catch (e) {}
-      return show;
-    }
-
-    function saveTextShow() {
-      try {
-        localStorage.setItem(TEXT_KEY, JSON.stringify(textShow));
-      } catch (e) {}
-    }
+    // Pill choice lives in the progress object; anything not saved as false starts on.
+    const savedText = state.text || {};
+    state.text = { he: savedText.he !== false, ru: savedText.ru !== false, tr: savedText.tr !== false };
+    const textShow = state.text;
 
     function loadState() {
       try {
@@ -572,13 +555,14 @@
       btn.addEventListener("click", () => {
         const mode = btn.dataset.mode;
         textShow[mode] = !textShow[mode];
-        saveTextShow();
+        saveState();
         renderVerses();
       });
     });
 
     document.getElementById("shareBtn").addEventListener("click", async () => {
-      const completedDays = Object.values(state).filter((c) => c >= TARGET_COUNT).length;
+      let completedDays = 0;
+      for (let d = 1; d <= TOTAL_DAYS; d++) if ((state[d] || 0) >= TARGET_COUNT) completedDays++;
       const shareText = `Трекер Теилим 13×13 (13-й перек × 13 раз × 13 дней). Пройдено дней: ${completedDays} из 13. ${window.location.href}`;
       if (navigator.share) {
         try {
