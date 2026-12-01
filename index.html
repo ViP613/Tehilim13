@@ -274,10 +274,11 @@
     }
 
     .verse-num {
-      font-size: 0.76rem;
+      font-size: 0.8em;
       font-weight: 700;
+      font-style: normal;
       color: var(--accent);
-      margin-bottom: 4px;
+      margin-inline-end: 8px;
     }
 
     .hebrew {
@@ -406,6 +407,8 @@
       }
     ];
 
+    const HE_NUMS = "אבגדהו"; // Hebrew numerals for verses 1–6
+
     let state = loadState();
     let activeDay = 1;
     // Pill choice lives in the progress object; anything not saved as false starts on.
@@ -500,18 +503,20 @@
       });
       const container = document.getElementById("versesContainer");
       container.innerHTML = "";
-      VERSES.forEach((v) => {
+      VERSES.forEach((v, i) => {
         const div = document.createElement("div");
         div.className = "verse";
-        let body = `<div class="verse-num">Стих ${v.num}</div>`;
+        // Number goes on the first visible non-Hebrew line only.
+        const num = `<span class="verse-num">${v.num}</span>`;
+        let body = "";
         if (textShow.he) {
-          body += `<div class="hebrew">${v.he}</div>`;
+          body += `<div class="hebrew"><span class="verse-num">${HE_NUMS[i]}</span>${v.he}</div>`;
         }
         if (textShow.tr) {
-          body += `<div class="translit">${v.tr}</div>`;
+          body += `<div class="translit">${num}${v.tr}</div>`;
         }
         if (textShow.ru) {
-          body += `<div class="translation">${v.ru}</div>`;
+          body += `<div class="translation">${textShow.tr ? "" : num}${v.ru}</div>`;
         }
         div.innerHTML = body;
         container.appendChild(div);
