@@ -67,12 +67,12 @@
       border: 1px solid var(--border);
       background: var(--accent-soft);
       color: var(--accent);
-      font-weight: 600;
-      font-size: 0.85rem;
-      padding: 8px 12px;
+      padding: 8px;
       border-radius: 10px;
       cursor: pointer;
-      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .days-grid {
@@ -329,7 +329,13 @@
           <h1>Трекер Теилим 13×13</h1>
           <p class="subtitle">13-й перек Теилим · 13 раз в день · 13 дней</p>
         </div>
-        <button class="share-btn" id="shareBtn" type="button">Поделиться</button>
+        <button class="share-btn" id="shareBtn" type="button" aria-label="Поделиться" title="Поделиться">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="M8 7l4-4 4 4" />
+            <path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" />
+          </svg>
+        </button>
       </div>
       <div class="days-grid" id="daysGrid"></div>
     </header>
