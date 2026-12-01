@@ -351,9 +351,9 @@
       <div class="text-header">
         <h2 class="text-title">Теилим, глава 13 (перек 13)</h2>
         <div class="mode-pills">
-          <button class="pill-btn active" data-mode="all" type="button">Всё</button>
-          <button class="pill-btn" data-mode="ru" type="button">Перевод</button>
           <button class="pill-btn" data-mode="he" type="button">Иврит</button>
+          <button class="pill-btn" data-mode="ru" type="button">Перевод</button>
+          <button class="pill-btn" data-mode="tr" type="button">Транслит</button>
         </div>
       </div>
       <div id="versesContainer"></div>
@@ -406,9 +406,29 @@
       }
     ];
 
+    // Separate key: `state` must hold only day counts (Share counts its values).
+    const TEXT_KEY = "tehillim_13x13_text_v1";
+
     let state = loadState();
     let activeDay = 1;
-    let textMode = "all";
+    let textShow = loadTextShow();
+
+    function loadTextShow() {
+      const show = { he: true, ru: true, tr: true };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TEXT_KEY));
+        if (parsed && typeof parsed === "object") {
+          for (const k in show) if (typeof parsed[k] === "boolean") show[k] = parsed[k];
+        }
+      } catch (e) {}
+      return show;
+    }
+
+    function saveTextShow() {
+      try {
+        localStorage.setItem(TEXT_KEY, JSON.stringify(textShow));
+      } catch (e) {}
+    }
 
     function loadState() {
       try {
@@ -490,19 +510,24 @@
     }
 
     function renderVerses() {
+      document.querySelectorAll(".pill-btn").forEach((b) => {
+        const on = textShow[b.dataset.mode];
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on);
+      });
       const container = document.getElementById("versesContainer");
       container.innerHTML = "";
       VERSES.forEach((v) => {
         const div = document.createElement("div");
         div.className = "verse";
         let body = `<div class="verse-num">Стих ${v.num}</div>`;
-        if (textMode === "all" || textMode === "he") {
+        if (textShow.he) {
           body += `<div class="hebrew">${v.he}</div>`;
         }
-        if (textMode === "all") {
+        if (textShow.tr) {
           body += `<div class="translit">${v.tr}</div>`;
         }
-        if (textMode === "all" || textMode === "ru") {
+        if (textShow.ru) {
           body += `<div class="translation">${v.ru}</div>`;
         }
         div.innerHTML = body;
@@ -545,9 +570,9 @@
 
     document.querySelectorAll(".pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        textMode = btn.dataset.mode;
+        const mode = btn.dataset.mode;
+        textShow[mode] = !textShow[mode];
+        saveTextShow();
         renderVerses();
       });
     });
