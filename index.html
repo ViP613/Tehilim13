@@ -133,8 +133,28 @@
     .day-heading {
       font-size: 0.95rem;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       font-weight: 500;
+    }
+
+    .timer-badge {
+      display: inline-block;
+      background: #f0f4f2;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid transparent;
+    }
+
+    .timer-badge.running {
+      background: #e4f5eb;
+      color: var(--done);
+      border-color: #a4deb8;
     }
 
     .big-circle {
@@ -349,9 +369,10 @@
 
     <section class="counter-card">
       <div class="day-heading" id="dayHeading">День 1 из 13</div>
+      <div class="timer-badge" id="timerBadge" title="Нажмите, чтобы включить или паузить">⏱ Время: 00:00</div>
       <button class="big-circle" id="bigCircle" type="button" aria-label="Добавить одно прочтение">
         <span class="count-num" id="countNum">0</span>
-        <span class="count-label">из 13</span>
+        <span class="count-label" id="countLabel">из 13</span>
       </button>
       <div class="status-text" id="statusText"></div>
       <div class="ticks-grid" id="ticksGrid"></div>
@@ -428,6 +449,12 @@
     const savedText = state.text || {};
     state.text = { he: savedText.he !== false, ru: savedText.ru !== false, tr: savedText.tr !== false };
     const textShow = state.text;
+    // Reading time per day, in seconds, also kept in the progress object.
+    state.times = state.times || {};
+
+    let timerInterval = null;
+    let timerSeconds = 0;
+    let timerRunning = false;
 
     function loadState() {
       try {
@@ -446,6 +473,57 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = (sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerRunning) return;
+      timerRunning = true;
+      renderCounter();
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        state.times[activeDay] = timerSeconds;
+        saveState();
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (!timerRunning) return;
+      timerRunning = false;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      renderCounter();
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timerSeconds = 0;
+      state.times[activeDay] = 0;
+      saveState();
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const badge = document.getElementById("timerBadge");
+      const timeStr = formatTime(timerSeconds);
+      const isDone = (state[activeDay] || 0) >= TARGET_COUNT;
+      badge.classList.toggle("running", timerRunning);
+      if (timerRunning) {
+        badge.textContent = `⏸ ${timeStr}`;
+        badge.title = "Пауза";
+      } else if (isDone) {
+        badge.textContent = `✓ Время за день: ${timeStr}`;
+        badge.title = "";
+      } else {
+        badge.textContent = `⏱ ${timeStr}`;
+        badge.title = "Продолжить";
+      }
     }
 
     function showToast(msg) {
@@ -467,7 +545,9 @@
         btn.className = "day-btn" + (d === activeDay ? " active" : "") + (isDone ? " done" : "");
         btn.innerHTML = `<span>Д${d}</span><span class="day-sub">${isDone ? "✓" : count + "/13"}</span>`;
         btn.addEventListener("click", () => {
+          stopTimer();
           activeDay = d;
+          timerSeconds = state.times[activeDay] || 0;
           renderAll();
         });
         grid.appendChild(btn);
@@ -478,18 +558,36 @@
       const count = state[activeDay] || 0;
       const isDone = count >= TARGET_COUNT;
       document.getElementById("dayHeading").textContent = `День ${activeDay} из ${TOTAL_DAYS}`;
-      document.getElementById("countNum").textContent = count;
+      // States: not started → reading ⇄ paused → done.
+      const notStarted = !timerRunning && count === 0 && timerSeconds === 0;
+      const paused = !timerRunning && !isDone && !notStarted;
 
       const circle = document.getElementById("bigCircle");
       circle.classList.toggle("completed", isDone);
-
+      const numEl = document.getElementById("countNum");
+      const labelEl = document.getElementById("countLabel");
       const statusEl = document.getElementById("statusText");
-      if (isDone) {
-        statusEl.textContent = "Норма дня выполнена (13 из 13)";
-      } else if (count > 0) {
-        statusEl.textContent = `Осталось прочитать: ${TARGET_COUNT - count}`;
+      if (notStarted) {
+        numEl.textContent = "▶";
+        labelEl.textContent = "Начать";
+        circle.setAttribute("aria-label", "Начать чтение");
+        statusEl.textContent = "Нажмите «Начать», когда приступите к чтению";
+      } else if (paused) {
+        numEl.textContent = count;
+        labelEl.textContent = "▶ Продолжить";
+        circle.setAttribute("aria-label", "Продолжить чтение");
+        statusEl.textContent = `Пауза · осталось прочитать: ${TARGET_COUNT - count}`;
       } else {
-        statusEl.textContent = "Нажмите на круг после каждого прочтения";
+        numEl.textContent = count;
+        labelEl.textContent = "из 13";
+        circle.setAttribute("aria-label", "Добавить одно прочтение");
+        if (isDone) {
+          statusEl.textContent = "Норма дня выполнена (13 из 13)";
+        } else if (count > 0) {
+          statusEl.textContent = `Осталось прочитать: ${TARGET_COUNT - count}`;
+        } else {
+          statusEl.textContent = "Нажмите на круг после каждого прочтения";
+        }
       }
 
       const ticksGrid = document.getElementById("ticksGrid");
@@ -500,12 +598,25 @@
         tBtn.className = "tick-btn" + (i <= count ? " filled" : "");
         tBtn.textContent = i;
         tBtn.addEventListener("click", () => {
-          state[activeDay] = state[activeDay] === i ? i - 1 : i;
-          saveState();
-          renderAll();
+          updateProgress(state[activeDay] === i ? i - 1 : i);
         });
         ticksGrid.appendChild(tBtn);
       }
+
+      updateTimerUI();
+    }
+
+    function updateProgress(newCount) {
+      state[activeDay] = newCount;
+      saveState();
+
+      // Stop the timer when the day reaches 13.
+      if (newCount >= TARGET_COUNT) {
+        stopTimer();
+        showToast("Отлично! 13 из 13 выполнено 🎉");
+      }
+
+      renderAll();
     }
 
     function renderVerses() {
@@ -544,27 +655,33 @@
 
     document.getElementById("bigCircle").addEventListener("click", () => {
       const cur = state[activeDay] || 0;
-      if (cur < TARGET_COUNT) {
-        state[activeDay] = cur + 1;
-        saveState();
-        renderAll();
-      } else {
+      if (cur >= TARGET_COUNT) {
         showToast("Сегодня уже 13 из 13");
+      } else if (!timerRunning) {
+        startTimer(); // start or resume; does not count a reading
+      } else {
+        updateProgress(cur + 1);
+      }
+    });
+
+    document.getElementById("timerBadge").addEventListener("click", () => {
+      if (timerRunning) {
+        stopTimer();
+      } else if ((state[activeDay] || 0) < TARGET_COUNT) {
+        startTimer();
       }
     });
 
     document.getElementById("undoBtn").addEventListener("click", () => {
       const cur = state[activeDay] || 0;
       if (cur > 0) {
-        state[activeDay] = cur - 1;
-        saveState();
-        renderAll();
+        updateProgress(cur - 1);
       }
     });
 
     document.getElementById("resetDayBtn").addEventListener("click", () => {
       state[activeDay] = 0;
-      saveState();
+      resetTimer();
       renderAll();
       showToast(`День ${activeDay} сброшен`);
     });
@@ -596,6 +713,7 @@
       }
     });
 
+    timerSeconds = state.times[activeDay] || 0;
     renderAll();
   </script>
 </body>
